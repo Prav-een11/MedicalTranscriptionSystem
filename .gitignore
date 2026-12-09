@@ -1,0 +1,28 @@
+# Local database credentials & secrets (never commit to GitHub)
+config.properties
+*.local.properties
+.env
+.env.*
+
+# Compiled Java output & build directories
+bin/
+build/
+out/
+target/
+*.class
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# IDE & OS metadata
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+.DS_Store
+Thumbs.db
