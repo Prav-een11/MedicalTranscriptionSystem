@@ -57,15 +57,46 @@ Hospitals and clinics generate large volumes of doctor dictation recordings that
 ## 6. Application Workflow
 
 ```mermaid
-flowchart LR
-    A["Doctor Registered"] --> B["Audio File Metadata Registered (SUBMITTED)"]
-    B --> C["Send to Queue (JDBC Transaction)"]
-    C --> D["MySQL transcription_requests (PENDING) + audio_files (QUEUED)"]
-    D --> E["In-Memory FIFO Queue (LinkedList)"]
-    E --> F["Peek / Dequeue Oldest Request (FIFO)"]
-    F --> G["Assign Available Human Transcriptionist (IN_PROGRESS / BUSY)"]
-    G --> H["Transcriptionist Prepares Report"]
-    H --> I["Save Medical Report (COMPLETED) + Free Transcriptionist (AVAILABLE)"]
+flowchart TD
+    subgraph intake["Intake and Registration"]
+        direction TB
+        A["1. Doctor Registration"] --> B["2. Audio Recording Registration (SUBMITTED)"]
+        B --> C["3. Audio File Submission (Send to Queue)"]
+    end
+
+    subgraph queuing["Queuing and Persistence"]
+        direction TB
+        D["4. Transcription Request Creation in MySQL (PENDING)"] --> E["5. FIFO Queue Management (LinkedList)"]
+    end
+
+    subgraph transcription["Human Transcription"]
+        direction TB
+        F["6. Transcriptionist Assignment (IN_PROGRESS)"] --> G["7. Manual Audio Transcription"]
+    end
+
+    subgraph completion["Completion and Reporting"]
+        direction TB
+        H["8. Medical Report Creation"] --> I["9. Report Storage and Completion (COMPLETED)"]
+    end
+
+    C --> D
+    E --> F
+    G --> H
+
+    classDef stageBlue fill:#EFF6FF,stroke:#1D4ED8,stroke-width:1.5px,color:#0F172A
+    classDef stageTeal fill:#ECFEFF,stroke:#0284C7,stroke-width:1.5px,color:#0F172A
+    classDef stageAmber fill:#FFFBEB,stroke:#D97706,stroke-width:1.5px,color:#0F172A
+    classDef stageGreen fill:#ECFDF5,stroke:#15803D,stroke-width:1.5px,color:#0F172A
+
+    class A,B,C stageBlue
+    class D,E stageTeal
+    class F,G stageAmber
+    class H,I stageGreen
+
+    style intake fill:#F8FAFC,stroke:#CBD5E1,stroke-width:1px,color:#334155
+    style queuing fill:#F8FAFC,stroke:#CBD5E1,stroke-width:1px,color:#334155
+    style transcription fill:#F8FAFC,stroke:#CBD5E1,stroke-width:1px,color:#334155
+    style completion fill:#F8FAFC,stroke:#CBD5E1,stroke-width:1px,color:#334155
 ```
 
 ---
@@ -87,14 +118,48 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    UI["Swing GUI (ui.LoginFrame, ui.MainFrame, ui.panels.*)<br/>or Console UI (main.Main)"] --> SVC["Service Layer (service.*)<br/>Validation, Business Rules, Coordination"]
-    SVC --> QM["FIFO Queue Layer (datastructures.QueueManager)<br/>LinkedList Queue Synchronization"]
-    SVC --> DAO["DAO Layer (dao.*)<br/>PreparedStatement, Try-With-Resources, Transactions"]
-    DAO --> DBConn["Database Connection (database.DatabaseConnection)<br/>Reads config.properties / Environment Variables"]
-    DBConn --> MySQL[("MySQL 8.0<br/>medical_transcription_db")]
-    Model["Domain Models (model.*)<br/>User, Doctor, Transcriptionist, AudioFile,<br/>TranscriptionRequest, MedicalReport"] -.-> UI
-    Model -.-> SVC
-    Model -.-> DAO
+    subgraph presentation["Presentation Layer"]
+        direction TB
+        UI["Swing GUI (ui.LoginFrame, ui.MainFrame, ui.panels)"]
+        CLI["Console Interface (main.Main)"]
+    end
+
+    subgraph business["Application and Data Structures"]
+        direction TB
+        SVC["Service Layer (service.*)"]
+        QM["FIFO Queue Manager (datastructures.QueueManager)"]
+        MOD["Domain Models (model.*)"]
+    end
+
+    subgraph persistence["Persistence Layer"]
+        direction TB
+        DAO["DAO Layer (dao.* - PreparedStatement)"]
+        CONN["JDBC Connection (database.DatabaseConnection)"]
+        DB[("MySQL 8.0 (medical_transcription_db)")]
+    end
+
+    UI --> SVC
+    CLI --> SVC
+    SVC --> QM
+    SVC --> DAO
+    MOD -.-> SVC
+    MOD -.-> DAO
+    DAO --> CONN
+    CONN --> DB
+
+    classDef layerBlue fill:#EFF6FF,stroke:#1D4ED8,stroke-width:1.5px,color:#0F172A
+    classDef layerTeal fill:#ECFEFF,stroke:#0284C7,stroke-width:1.5px,color:#0F172A
+    classDef layerSlate fill:#F1F5F9,stroke:#475569,stroke-width:1.5px,color:#0F172A
+    classDef layerGreen fill:#ECFDF5,stroke:#15803D,stroke-width:1.5px,color:#0F172A
+
+    class UI,CLI layerBlue
+    class SVC,QM layerTeal
+    class MOD,DAO,CONN layerSlate
+    class DB layerGreen
+
+    style presentation fill:#F8FAFC,stroke:#CBD5E1,stroke-width:1px,color:#334155
+    style business fill:#F8FAFC,stroke:#CBD5E1,stroke-width:1px,color:#334155
+    style persistence fill:#F8FAFC,stroke:#CBD5E1,stroke-width:1px,color:#334155
 ```
 
 ---
