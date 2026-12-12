@@ -335,7 +335,7 @@ The core data structure is a **FIFO Queue** implemented in `src/datastructures/Q
 1. Ensure the **MySQL80** service is running on `localhost:3306`.
 2. Execute `database/schema.sql` using MySQL CLI or MySQL Workbench to create `medical_transcription_db` and its 5 tables:
    ```powershell
-   mysql -h localhost -P 3306 -u root -p < database\schema.sql
+   Get-Content database\schema.sql -Raw | mysql -h localhost -P 3306 -u root -p
    ```
 3. *(Optional)* Populate realistic sample data using either the SQL script or the idempotent Java JDBC seeder:
    ```powershell
